@@ -18,9 +18,9 @@ existing UI routes:
   (synthetic placeholders, never connect to the actual verticals).
 
 H0 isolates database access and removes calls to Supabase Cloud **within the lab**.
-It does NOT yet include a PostgreSQL-backed service implementation, real SMTP
-delivery, evaluation/planning writes, production migration, or full regression
-coverage. All of these remain explicit future gates before any cutover.
+The H0 SQLite prototype has no PostgreSQL adapter; see the
+H1 PostgreSQL modules below. No real email is sent and no production migration
+has been performed; full API parity remains a gate. All of these remain explicit future gates before any cutover.
 
 ## Run locally (isolated computer/sandbox only)
 
@@ -65,3 +65,16 @@ no deployment, no staging exposed to Internet, no DNS, no merge. A production
 candidate needs a PostgreSQL driver/adapter, SMTP provider and deliverability
 checks, encrypted secrets, HTTPS, audit logs, RLS/ACL review, rate limits
 across replicas, export/restore, rollback, and complete client/API regression.
+
+## H1 follow-up — PostgreSQL 17 + SMTP wiring (synthetic only)
+
+- `h1_pg.py`: loopback PostgreSQL OTP/session adapter.
+- `h1_api.py`: HUB auth, New Entry, existing decisions and planning APIs.
+- `h1_smtp.py`: SMTP TLS adapter tested with fake transport, no live email.
+- `h1_migration_verify.py`: read-only JSONL checksum/orphan checks.
+- `H1_REPORT.md`: scope/results and remaining NO GO blockers.
+- `H1_HOSTINGER_PREFLIGHT.md`: H2 staging gates and rollback.
+
+CI uses an ephemeral GitHub-hosted PostgreSQL 17 service for synthetic tests.
+It does NOT deploy or contact Hostinger, Render, Supabase production or Shopify.
+H1 cannot start without `H1_LAB_ONLY=1` and cannot connect to non-loopback DBs.
