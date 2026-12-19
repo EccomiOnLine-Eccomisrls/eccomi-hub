@@ -34,9 +34,9 @@ def run_synthetic_smoke() -> dict:
     )
 
     with store.connect() as con:
-        profiles = dict(con.execute(
+        profiles = {row["email"]: row["role"] for row in con.execute(
             "SELECT email,role FROM hub_h0.hub_profiles ORDER BY email"
-        ).fetchall())
+        ).fetchall()}
         if profiles != EXPECTED:
             raise RuntimeError("STOP: staging profiles differ from synthetic seed")
         names = {row["table_name"] for row in con.execute(
