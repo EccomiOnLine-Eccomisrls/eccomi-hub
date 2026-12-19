@@ -1,5 +1,6 @@
-# Isolated test-runner dependencies only; no DB client and no SMTP provider.
+# Local synthetic tests only; PostgreSQL 17 runs in CI ephemeral service.
 fastapi>=0.115,<1
 httpx>=0.27,<1
 pydantic>=2.10,<3
 pytest>=8,<10
+psycopg[binary]>=3.2,<4
