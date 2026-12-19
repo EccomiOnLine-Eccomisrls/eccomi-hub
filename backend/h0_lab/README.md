@@ -78,3 +78,32 @@ across replicas, export/restore, rollback, and complete client/API regression.
 CI uses an ephemeral GitHub-hosted PostgreSQL 17 service for synthetic tests.
 It does NOT deploy or contact Hostinger, Render, Supabase production or Shopify.
 H1 cannot start without `H1_LAB_ONLY=1` and cannot connect to non-loopback DBs.
+
+
+## H3-G.4-A — private HUB staging candidate (DRAFT, synthetic only)
+
+The original H1 loopback-only adapter is **unchanged**. H3 uses a separate
+strict adapter in h3_staging.py with exactly one permitted Docker hostname
+(eccomi-hub-staging-pg17), database (hub_staging), user (hub_stage_admin),
+and port (5432). No hostaddr, alternative libpq connection parameters,
+ambient PG* overrides or non-synthetic email recipients are accepted.
+
+H1_LAB_ONLY=1 and H3_STAGING_ONLY=1 are required; these flags do not replace
+runtime Docker isolation checks. Never expose a port, mount Docker socket,
+connect EDU/APP networks or use live accounts.
+
+The six-table schema design remains migrations/001_postgres_target.sql;
+migrations/002_h3_synthetic_seed.sql holds CEO/Manager/Operator synthetic
+identities at h3.invalid and one synthetic record in each other HUB table.
+That seed refuses wrong DB/role or nonempty HUB tables. The seed has
+**not** been executed on Hostinger by this step.
+
+h3_qa_runner.py is a future private, in-process TestClient smoke checker.
+No SMTP or public HTTP listener is used; OTP codes exist only in the
+injected synthetic sink. The CI test uses only an ephemeral PostgreSQL 17
+service; it does not connect to Hostinger.
+
+**Read H3_G4A_REPORT.md before proposing H3-G.4-B**. The first
+Hostinger schema application, staging QA runtime, backup validation and
+rollback require separately approved commands. No real data import or
+production switch until an offsite backup is verified.
