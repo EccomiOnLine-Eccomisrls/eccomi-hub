@@ -1,0 +1,45 @@
+name: H0/H1 Emergency Recovery LAB — Synthetic Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - backend/h0_lab/**
+      - .github/workflows/h0-recovery-lab.yml
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-no-deploy:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: h1_lab
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-only-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d h1_lab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout isolated PR code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r backend/h0_lab/requirements-lab.txt
+      - name: Run H0/H1 synthetic-only security and PostgreSQL contract tests
+        env:
+          H0_LAB_ONLY: "1"
+          H1_LAB_ONLY: "1"
+          H1_TEST_PG_DSN: "host=127.0.0.1 port=5432 dbname=h1_lab user=postgres password=local-only-test-password"
+        run: python -m pytest -q backend/h0_lab/tests
