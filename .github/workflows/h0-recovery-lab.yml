@@ -1,0 +1,29 @@
+name: H0 Emergency Recovery LAB — Synthetic Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - backend/h0_lab/**
+      - .github/workflows/h0-recovery-lab.yml
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-no-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated PR code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r backend/h0_lab/requirements-lab.txt
+      - name: Run synthetic-only auth, session and connector tests
+        env:
+          H0_LAB_ONLY: "1"
+        run: python -m pytest -q backend/h0_lab/tests
