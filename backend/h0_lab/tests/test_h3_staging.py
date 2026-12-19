@@ -77,7 +77,7 @@ def test_fail_closed_dsn_rejects_other_targets(gates, changes):
 
 
 def test_h3_does_not_weaken_h1_loopback_guard(gates):
-    with pytest.raises(ValueError, match="loopback"):
+    with pytest.raises(ValueError, match="explicit local PostgreSQL"):
         LoopbackPostgres(VALID_DSN)
     assert H3PrivatePostgres(VALID_DSN).dsn
     with pytest.raises(ValueError):
