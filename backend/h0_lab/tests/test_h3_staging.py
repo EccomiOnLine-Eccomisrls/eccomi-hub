@@ -14,6 +14,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
+from psycopg import sql
 
 from backend.h0_lab.h1_pg import LoopbackPostgres
 from backend.h0_lab.h3_staging import (
@@ -134,10 +135,8 @@ def ci_postgres():
         pytest.fail("Unsafe CI PostgreSQL target; refusing database creation")
 
     with psycopg.connect(dsn, autocommit=True) as con:
-        con.execute(
-            "CREATE ROLE hub_stage_admin LOGIN PASSWORD %s",
-            (PASSWORD,),
-        )
+        con.execute(sql.SQL("CREATE ROLE hub_stage_admin LOGIN PASSWORD {}")
+                    .format(sql.Literal(PASSWORD)))
         con.execute("CREATE DATABASE hub_staging OWNER hub_stage_admin")
 
     stage_dsn = make_conninfo(
