@@ -90,3 +90,14 @@ def test_non_json_file_rejected(dataset):
     (folder / "hub_events.jsonl").write_text("NOT JSON\n", encoding="utf-8")
     with pytest.raises(IntegrityError, match="Invalid JSON"):
         verify_directory(folder)
+
+
+def test_missing_required_link_rejected(dataset):
+    folder, rows = dataset
+    rows["hub_entries"][0].pop("created_by")
+    (folder / "hub_entries.jsonl").write_text(
+        json.dumps(rows["hub_entries"][0]) + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(IntegrityError, match="Missing mandatory"):
+        verify_directory(folder)
