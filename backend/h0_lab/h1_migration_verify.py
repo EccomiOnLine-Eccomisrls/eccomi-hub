@@ -68,6 +68,8 @@ def verify_directory(directory: Path) -> dict:
             pk = row.get(PKS[table])
             if not isinstance(pk, str) or not pk:
                 raise IntegrityError(f"Missing primary key in {table}")
+            if table not in ("hub_events",):
+                pk = _uuid(pk, f"{table}.{PKS[table]}")
             if pk in seen:
                 raise IntegrityError(f"Duplicate primary key in {table}")
             seen.add(pk)
@@ -89,9 +91,11 @@ def verify_directory(directory: Path) -> dict:
             raise IntegrityError("Invalid HUB role")
     entry_ids = {_uuid(x["id"], "hub_entries.id") for x in data["hub_entries"]}
 
-    def check_ref(value, candidates, name):
+    def check_ref(value, candidates, name, optional=False):
         if value is None:
-            return
+            if optional:
+                return
+            raise IntegrityError(f"Missing mandatory reference: {name}")
         if _uuid(value, name) not in candidates:
             raise IntegrityError(f"Orphan reference: {name}")
 
@@ -100,10 +104,10 @@ def verify_directory(directory: Path) -> dict:
     for item in data["hub_evaluations"]:
         check_ref(item.get("entry_id"), entry_ids, "hub_evaluations.entry_id")
         check_ref(item.get("evaluated_by"), profile_ids, "hub_evaluations.evaluated_by")
-        check_ref(item.get("decided_by"), profile_ids, "hub_evaluations.decided_by")
+        check_ref(item.get("decided_by"), profile_ids, "hub_evaluations.decided_by", optional=True)
     for item in data["hub_manager_delegations"]:
         check_ref(item.get("user_id"), profile_ids, "hub_manager_delegations.user_id")
-        check_ref(item.get("updated_by"), profile_ids, "hub_manager_delegations.updated_by")
+        check_ref(item.get("updated_by"), profile_ids, "hub_manager_delegations.updated_by", optional=True)
     for item in data["hub_project_plans"]:
         check_ref(item.get("entry_id"), entry_ids, "hub_project_plans.entry_id")
         check_ref(item.get("planned_by"), profile_ids, "hub_project_plans.planned_by")
