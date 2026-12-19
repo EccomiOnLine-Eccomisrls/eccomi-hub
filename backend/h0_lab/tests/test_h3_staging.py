@@ -273,3 +273,32 @@ def test_h3_actual_api_contract_against_disposable_ci_database(
 
     # All codes remain only in the injected test sink, never emails or API.
     assert len(sink.deliveries) == 3
+
+
+def test_h3_offline_qa_runner_against_synthetic_ci_database(
+    ci_postgres, gates, monkeypatch
+):
+    """Exercise the EXACT future H3-G.4-B in-process runner on CI only."""
+    from backend.h0_lab.h3_qa_runner import run_synthetic_smoke
+
+    stage_dsn, _, _ = ci_postgres
+    actual_connect = psycopg.connect
+
+    def ci_only_bridge(dsn, *args, **kwargs):
+        config = conninfo_to_dict(dsn)
+        if config.get("host") != H3_HOST:
+            raise AssertionError("Unexpected H3 QA connection target")
+        return actual_connect(stage_dsn, *args, **kwargs)
+
+    monkeypatch.setattr(psycopg, "connect", ci_only_bridge)
+    monkeypatch.setenv("H3_DATABASE_DSN", VALID_DSN)
+    monkeypatch.setenv("H3_OTP_PEPPER", PEPPER)
+    outcome = run_synthetic_smoke()
+    assert outcome == {
+        "six_tables": 6,
+        "synthetic_profiles": 3,
+        "synthetic_entries": 1,
+        "otp_sessions_roles": "PASS",
+        "refresh_logout": "PASS",
+        "real_email_sent": False,
+    }
